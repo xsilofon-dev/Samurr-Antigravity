@@ -1,145 +1,413 @@
 {
-  "version": 1,
-  "id": "cathedral",
-  "name": "Готичний собор",
-  "atmosphere": {
-    "background": "#06080e",
-    "fogColor": "#06080e",
-    "fogDensity": 0.032,
-    "moonIntensity": 1.85,
-    "rimIntensity": 1.6,
-    "palette": 0
-  },
   "arena": {
-    "width": 60,
-    "depth": 60,
     "bounds": {
-      "minX": -14,
       "maxX": 14,
-      "minZ": -5.5,
-      "maxZ": 12
-    }
+      "maxZ": 12,
+      "minX": -14,
+      "minZ": -5.5
+    },
+    "depth": 60,
+    "width": 60
   },
-  "spawn": {
-    "x": 0,
-    "y": 0,
-    "z": 1.5,
-    "rotY": 0
+  "atmosphere": {
+    "background": "#0e1320",
+    "fogColor": "#0e1320",
+    "fogDensity": 0.02,
+    "moonIntensity": 2.5,
+    "palette": 0,
+    "rimIntensity": 1.2
   },
   "groundPaint": {
-    "resolution": 512,
     "baseColor": "#2d3544",
-    "strokes": [
-      {
-        "material": "stone_road",
-        "points": [
-          [0, 11],
-          [0, -5]
-        ],
-        "radius": 2.2,
-        "opacity": 0.75
-      }
-    ]
+    "resolution": 512,
+    "strokes": []
   },
+  "id": "cathedral",
+  "name": "Готичний собор",
   "objects": [
     {
-      "id": "obj_cathedral_main",
-      "type": "cathedral",
-      "name": "Готичний собор",
-      "position": [0, 0, -9.5],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_cathedral_mxs3v2mn_6",
+      "name": "Монастир (Собор)",
+      "position": [
+        0,
+        0,
+        -12
+      ],
       "props": {
-        "glowWindows": true,
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "type": "cathedral"
     },
     {
-      "id": "obj_fence_left",
-      "type": "fence",
-      "name": "Огорожа (ліва)",
-      "position": [-6.4, 0, -3.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_wall_mxs3v2mn_8",
+      "name": "Стіна монастиря ліва",
+      "position": [
+        -7,
+        0,
+        -8
+      ],
       "props": {
-        "length": 9.4,
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "type": "wall"
     },
     {
-      "id": "obj_fence_right",
-      "type": "fence",
-      "name": "Огорожа (права)",
-      "position": [6.4, 0, -3.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_wall_mxs3v2mn_10",
+      "name": "Стіна монастиря права",
+      "position": [
+        7,
+        0,
+        -8
+      ],
       "props": {
-        "length": 9.4,
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "type": "wall"
     },
     {
-      "id": "obj_lantern_1",
-      "type": "lantern",
-      "name": "Ліхтар воріт (лівий)",
-      "position": [-1.9, 0, -3.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_bonfire_mxs3v2mn_12",
+      "name": "Вогнище при вході (ліве)",
+      "position": [
+        -3.5,
+        0,
+        -5
+      ],
       "props": {
-        "lightColor": "#ff9d2e",
-        "intensity": 1.6,
+        "intensity": 3,
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "type": "bonfire"
     },
     {
-      "id": "obj_lantern_2",
-      "type": "lantern",
-      "name": "Ліхтар воріт (правий)",
-      "position": [1.9, 0, -3.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_bonfire_mxs3v2mn_14",
+      "name": "Вогнище при вході (праве)",
+      "position": [
+        3.5,
+        0,
+        -5
+      ],
       "props": {
-        "lightColor": "#ff9d2e",
-        "intensity": 1.6,
+        "intensity": 3,
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "type": "bonfire"
     },
     {
-      "id": "obj_lantern_3",
-      "type": "lantern",
-      "name": "Ліхтар (дальній лівий)",
-      "position": [-7.5, 0, -3.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_tree_mxs3v2mn_16",
+      "name": "Мертве дерево (ліворуч)",
+      "position": [
+        -9,
+        0,
+        2
+      ],
       "props": {
-        "lightColor": "#ff9d2e",
-        "intensity": 1.6,
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        0.5,
+        0
+      ],
+      "scale": [
+        1.3,
+        1.5,
+        1.3
+      ],
+      "type": "tree"
     },
     {
-      "id": "obj_lantern_4",
-      "type": "lantern",
-      "name": "Ліхтар (дальній правий)",
-      "position": [7.5, 0, -3.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_tree_mxs3v2mn_18",
+      "name": "Мертве дерево (праворуч)",
+      "position": [
+        9.5,
+        0,
+        1
+      ],
       "props": {
-        "lightColor": "#ff9d2e",
-        "intensity": 1.6,
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        -0.4,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.4,
+        1.2
+      ],
+      "type": "tree"
     },
     {
-      "id": "obj_tree_left",
-      "type": "tree",
-      "name": "Старе дерево",
-      "position": [-6.8, 0, -5.2],
-      "rotation": [0, 0, 0],
-      "scale": [1, 1, 1],
+      "id": "obj_rock_mxs3v2mn_20",
+      "name": "Береговий камінь",
+      "position": [
+        -8,
+        0,
+        7
+      ],
       "props": {
         "solid": true
-      }
+      },
+      "rotation": [
+        0,
+        1.2,
+        0
+      ],
+      "scale": [
+        1.4,
+        1.2,
+        1.4
+      ],
+      "type": "rock"
+    },
+    {
+      "id": "obj_rock_mxs3v2mn_22",
+      "name": "Береговий камінь",
+      "position": [
+        8.5,
+        0,
+        6
+      ],
+      "props": {
+        "solid": true
+      },
+      "rotation": [
+        0,
+        -0.8,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.1,
+        1.2
+      ],
+      "type": "rock"
+    },
+    {
+      "id": "obj_lantern_mxs3v2mn_24",
+      "name": "Монастирський ліхтар",
+      "position": [
+        -2,
+        0,
+        -9
+      ],
+      "props": {
+        "intensity": 2,
+        "lightColor": "#ffaa44",
+        "solid": true
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "type": "lantern"
+    },
+    {
+      "id": "obj_lantern_mxs3v2mo_26",
+      "name": "Монастирський ліхтар",
+      "position": [
+        2,
+        0,
+        -9
+      ],
+      "props": {
+        "intensity": 2,
+        "lightColor": "#ffaa44",
+        "solid": true
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "type": "lantern"
+    },
+    {
+      "id": "obj_enemy_spawn_mxs3v2mo_28",
+      "name": "Загін полеглих (Fallen)",
+      "position": [
+        -4,
+        0,
+        -1
+      ],
+      "props": {
+        "enemyType": "ronin_bandit",
+        "solid": false
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "type": "enemy_spawn"
+    },
+    {
+      "id": "obj_enemy_spawn_mxs3v2mo_30",
+      "name": "Загін полеглих (Fallen)",
+      "position": [
+        4,
+        0,
+        1
+      ],
+      "props": {
+        "enemyType": "ronin_bandit",
+        "solid": false
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "type": "enemy_spawn"
+    },
+    {
+      "id": "obj_enemy_spawn_mxs3v2mo_32",
+      "name": "Елітний монстр (Шаку)",
+      "position": [
+        0,
+        0,
+        -3
+      ],
+      "props": {
+        "enemyType": "ronin_bandit",
+        "solid": false
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.3,
+        1.3,
+        1.3
+      ],
+      "type": "enemy_spawn"
+    },
+    {
+      "id": "obj_rock_mxs3vz3e_14",
+      "name": "Кам'яний уламки монастиря",
+      "position": [
+        6,
+        0,
+        -5
+      ],
+      "props": {
+        "solid": true
+      },
+      "rotation": [
+        0,
+        0.5,
+        0
+      ],
+      "scale": [
+        1.2,
+        1.2,
+        1.2
+      ],
+      "type": "rock"
+    },
+    {
+      "id": "obj_rock_mxs3wij6_16",
+      "name": "Камінь",
+      "position": [
+        1.5,
+        0,
+        -9
+      ],
+      "props": {
+        "solid": true
+      },
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "type": "rock"
     }
-  ]
+  ],
+  "spawn": {
+    "rotY": 3.14,
+    "x": 0,
+    "y": 0,
+    "z": 9
+  },
+  "version": 1
 }
