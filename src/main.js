@@ -10,7 +10,7 @@ import {
 } from './world/mapSchema.js?v=12';
 import { createRoninController } from './entities/ronin.js?v=12';
 import { createTouchControls } from './touchControls.js?v=12';
-import { createServerBridge } from './editor/serverBridge.js?v=12';
+import { createServerBridge } from './editor/serverBridge.js?v=13';
 import { createEditorController } from './editor/editorController.js?v=12';
 import { createEditorUi } from './editor/editorUi.js?v=12';
 import { createAiAssistantUi } from './editor/aiAssistantUi.js?v=12';
@@ -172,12 +172,15 @@ const editorCtrl = createEditorController({
 });
 
 async function saveCurrentMap(silent = false) {
-  if (!bridge.isOnline()) return;
   try {
-    await bridge.saveMap(currentMap.id, currentMap);
+    const res = await bridge.saveMap(currentMap.id, currentMap);
     mapDirty = false;
     editorUi?.setDirty(false);
-    if (!silent) showToast(`💾 Карту «${currentMap.name}» збережено!`);
+    if (!silent) {
+      showToast(res.local
+        ? `💾 Карту «${currentMap.name}» збережено у браузері!`
+        : `💾 Карту «${currentMap.name}» збережено!`);
+    }
   } catch (err) {
     showToast(`❌ Помилка збереження: ${err.message}`);
   }
@@ -311,7 +314,7 @@ const aiUi = createAiAssistantUi({
 });
 
 function setAppMode(editorFlag) {
-  isEditorMode = !!editorFlag && bridge.isOnline();
+  isEditorMode = !!editorFlag;
   document.getElementById('btn-mode-editor').classList.toggle('active', isEditorMode);
   document.getElementById('btn-mode-play').classList.toggle('active', !isEditorMode);
   editorCtrl.setEnabled(isEditorMode);
@@ -481,7 +484,7 @@ viewport.addEventListener('drop', (e) => {
   dropOverlay.classList.remove('show');
   const file = e.dataTransfer.files?.[0];
   if (!file) return;
-  if (isEditorMode && bridge.isOnline()) {
+  if (isEditorMode) {
     bridge.uploadGlb(file).then(async (res) => {
       const assets = await bridge.listAssets();
       editorUi.renderAssets(assets);
@@ -500,42 +503,38 @@ viewport.addEventListener('drop', (e) => {
   }
 });
 
-// 5. Bootstrap: Probe Rust Server & Load Map
+// 5. Bootstrap: Probe Rust Server & Launch RoninGo Studio (works both locally AND on GitHub Pages!)
 async function bootstrap() {
   handleResize();
   const health = await bridge.probeServer();
   aiUi.setStatus(health);
 
+  document.getElementById('ed-mode-switch').classList.add('online');
+  document.getElementById('engine-tag').textContent = health.online ? 'RUST STUDIO' : 'WEB STUDIO';
+
+  const [maps, cfg, assets] = await Promise.all([
+    bridge.listMaps(),
+    bridge.loadEditorConfig().catch(() => null),
+    bridge.listAssets().catch(() => []),
+  ]);
+  currentConfig = cfg;
+  if (currentConfig) editorUi.applyConfig(currentConfig);
+  editorUi.renderAssets(assets);
+
+  const initialId = maps.some((m) => m.id === 'cathedral') ? 'cathedral' : (maps[0]?.id || 'cathedral');
+  editorUi.renderMapList(maps, initialId);
+  await openMapById(initialId, true);
+
+  // Desktop starts straight in Editor mode (both locally & on GitHub Pages!); tablet starts in Play mode
+  setAppMode(!likelyTouch);
+  if (likelyTouch) {
+    applyInputMode(true);
+  }
+
   if (health.online) {
-    document.getElementById('ed-mode-switch').classList.add('online');
-    document.getElementById('engine-tag').textContent = 'RUST STUDIO';
-
-    const [maps, cfg, assets] = await Promise.all([
-      bridge.listMaps(),
-      bridge.loadEditorConfig().catch(() => null),
-      bridge.listAssets().catch(() => []),
-    ]);
-    currentConfig = cfg;
-    if (currentConfig) editorUi.applyConfig(currentConfig);
-    editorUi.renderAssets(assets);
-
-    const initialId = maps.some((m) => m.id === 'cathedral') ? 'cathedral' : (maps[0]?.id || 'cathedral');
-    editorUi.renderMapList(maps, initialId);
-    await openMapById(initialId, true);
-
-    // Desktop starts in Editor mode; Tablet over LAN starts directly in Play mode
-    setAppMode(!likelyTouch);
-    if (likelyTouch) {
-      applyInputMode(true);
-    }
-
     bridge.connectLiveReload(async (evt) => {
       if (evt.event === 'map_updated' && evt.id === currentMap.id) {
-        if (mapDirty) {
-          showToast('🔄 Зовнішнє оновлення карти (Antigravity) — застосовано!');
-        } else {
-          showToast('🔄 Карта оновлена наживо!');
-        }
+        showToast(mapDirty ? '🔄 Зовнішнє оновлення карти (Antigravity) — застосовано!' : '🔄 Карта оновлена наживо!');
         await openMapById(currentMap.id, false);
       } else if (evt.event === 'config_updated') {
         currentConfig = await bridge.loadEditorConfig().catch(() => currentConfig);
@@ -546,12 +545,6 @@ async function bootstrap() {
         editorUi.renderAssets(list);
       }
     });
-  } else {
-    // Static GitHub Pages fallback (Play-only)
-    document.getElementById('engine-tag').textContent = '3D GLSL ENGINE';
-    await openMapById('cathedral', true);
-    setAppMode(false);
-    deviceModal.classList.remove('hidden');
   }
 }
 

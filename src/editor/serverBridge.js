@@ -1,13 +1,34 @@
 /**
- * REST + WebSocket bridge to the Rust `roningo-server` with graceful static fallback
- * (when hosted on GitHub Pages without the Rust backend).
+ * REST + WebSocket bridge to the Rust `roningo-server`, with FULL browser-local
+ * constructor fallback (`localStorage` + `ObjectURL`) when hosted on GitHub Pages!
  */
 export function createServerBridge() {
   const clientId = `rg_${Math.random().toString(36).slice(2, 10)}`;
   let online = false;
-  let healthInfo = { status: 'offline', aiConfigured: false, aiProvider: '', aiModel: '' };
+  let healthInfo = { status: 'static', aiConfigured: false, aiProvider: '', aiModel: '' };
   let ws = null;
   let lastLocalWriteMs = 0;
+
+  const LS_MAPS_INDEX = 'roningo_maps_index_v1';
+  const LS_MAP_PREFIX = 'roningo_map_v1_';
+  const LS_CONFIG_KEY = 'roningo_editor_config_v1';
+  const localAssets = [];
+
+  function lsGetJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  function lsSetJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch {
+      // ignore quota errors
+    }
+  }
 
   async function fetchJson(url, opts = {}) {
     const headers = { ...(opts.headers || {}), 'X-RoninGo-Client': clientId };
@@ -22,7 +43,7 @@ export function createServerBridge() {
   async function probeServer() {
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 1600);
+      const timer = setTimeout(() => ctrl.abort(), 1400);
       const res = await fetch('/api/health', { signal: ctrl.signal });
       clearTimeout(timer);
       if (res.ok) {
@@ -34,29 +55,45 @@ export function createServerBridge() {
         }
       }
     } catch {
-      // Static mode (GitHub Pages or file server without Rust backend)
+      // Static GitHub Pages mode (constructor works locally via localStorage!)
     }
     online = false;
     return { online: false, ...healthInfo };
   }
 
   async function listMaps() {
-    if (!online) return [{ id: 'cathedral', name: 'Готичний собор' }];
+    if (!online) {
+      const saved = lsGetJson(LS_MAPS_INDEX, [{ id: 'cathedral', name: 'Готичний собор' }]);
+      if (!saved.some((m) => m.id === 'cathedral')) {
+        saved.unshift({ id: 'cathedral', name: 'Готичний собор' });
+      }
+      return saved;
+    }
     const data = await fetchJson('/api/maps');
     return data.maps || [];
   }
 
   async function loadMap(id = 'cathedral') {
     if (!online) {
+      const cached = lsGetJson(LS_MAP_PREFIX + id, null);
+      if (cached) return cached;
       const res = await fetch(`./maps/${encodeURIComponent(id)}.json`);
-      if (!res.ok) throw new Error(`Cannot load static map ${id}`);
+      if (!res.ok) throw new Error(`Не знайдено карту ${id}`);
       return res.json();
     }
     return fetchJson(`/api/maps/${encodeURIComponent(id)}`);
   }
 
   async function saveMap(id, mapObj) {
-    if (!online) return { ok: false, offline: true };
+    if (!online) {
+      lsSetJson(LS_MAP_PREFIX + id, mapObj);
+      const index = await listMaps();
+      const entry = index.find((m) => m.id === id);
+      if (entry) entry.name = mapObj.name || id;
+      else index.push({ id, name: mapObj.name || id });
+      lsSetJson(LS_MAPS_INDEX, index);
+      return { ok: true, local: true };
+    }
     lastLocalWriteMs = performance.now();
     return fetchJson(`/api/maps/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -66,13 +103,20 @@ export function createServerBridge() {
   }
 
   async function deleteMap(id) {
-    if (!online) return { ok: false };
+    if (!online) {
+      localStorage.removeItem(LS_MAP_PREFIX + id);
+      const index = (await listMaps()).filter((m) => m.id !== id);
+      lsSetJson(LS_MAPS_INDEX, index);
+      return { ok: true, local: true };
+    }
     lastLocalWriteMs = performance.now();
     return fetchJson(`/api/maps/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
   async function loadEditorConfig() {
     if (!online) {
+      const cached = lsGetJson(LS_CONFIG_KEY, null);
+      if (cached) return cached;
       const res = await fetch('./maps/editor-config.json');
       if (!res.ok) return null;
       return res.json();
@@ -81,7 +125,10 @@ export function createServerBridge() {
   }
 
   async function saveEditorConfig(cfg) {
-    if (!online) return { ok: false, offline: true };
+    if (!online) {
+      lsSetJson(LS_CONFIG_KEY, cfg);
+      return { ok: true, local: true };
+    }
     lastLocalWriteMs = performance.now();
     return fetchJson('/api/editor-config', {
       method: 'PUT',
@@ -91,13 +138,18 @@ export function createServerBridge() {
   }
 
   async function listAssets() {
-    if (!online) return [];
+    if (!online) return [...localAssets];
     const data = await fetchJson('/api/assets');
     return data.assets || [];
   }
 
   async function uploadGlb(file) {
-    if (!online) throw new Error('Сервер RoninGo не запущений');
+    if (!online) {
+      const url = URL.createObjectURL(file);
+      const item = { name: file.name, url, custom: true };
+      localAssets.push(item);
+      return { ok: true, ...item, local: true };
+    }
     const fd = new FormData();
     fd.append('file', file, file.name);
     lastLocalWriteMs = performance.now();
@@ -107,7 +159,7 @@ export function createServerBridge() {
   async function sendAiChat({ message, mapSummary, editorConfig, history }) {
     if (!online) {
       return {
-        reply: 'Сервер RoninGo не запущений (статичний режим). Запусти roningo-server для AI-помічника.',
+        reply: 'Зараз відкрито веб-версію на GitHub Pages (без Rust-сервера). Конструктор, пензель і збереження в браузері працюють повністю! Для автономного AI-чату запусти локально `cd roningo-server && cargo run`.',
         actions: [],
         configured: false,
       };
@@ -138,12 +190,11 @@ export function createServerBridge() {
       ws.onmessage = (ev) => {
         try {
           const data = JSON.parse(ev.data);
-          // Suppress our own write echoes (explicit clientId match or fs watcher within 700ms)
           if (data.client_id && data.client_id === clientId) return;
           if (!data.client_id && performance.now() - lastLocalWriteMs < 700) return;
           onEvent?.(data);
         } catch {
-          // ignore malformed ws message
+          // ignore
         }
       };
       ws.onclose = () => {
