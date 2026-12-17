@@ -32,6 +32,29 @@ export function createRoninController(scene, onNotify) {
   const cape = createRoninCape(scene);
   cape.mesh.visible = false;
 
+  // === Зовнішній світ: межі арени, колізії об'єктів та висота підлоги/мостів ===
+  let arenaBounds = { minX: -14, maxX: 14, minZ: -5.5, maxZ: 12 };
+  let collisionFn = null;    // (x, z, radius, bounds) => { x, z }
+  let groundHeightFn = null; // (x, z) => number
+
+  function setWorldPhysics({ bounds, resolveCollision, getGroundHeight }) {
+    if (bounds) arenaBounds = bounds;
+    collisionFn = resolveCollision || null;
+    groundHeightFn = getGroundHeight || null;
+  }
+
+  function setSpawn(sp) {
+    if (!sp) return;
+    root.position.set(sp.x ?? 0, sp.y ?? 0, sp.z ?? 1.5);
+    root.rotation.y = sp.rotY ?? 0;
+    posY = sp.y ?? 0;
+    vx = 0; vy = 0; vz = 0;
+    grounded = true;
+    rollTimer = 0;
+    slashTimer = 0;
+    if (activeRig) cape.resetToBone(activeRig.bones.chest, root);
+  }
+
   // === Фізика переміщення (інерція, стрибок, гравітація, перекат, випади) ===
   let vx = 0, vz = 0, vy = 0;
   let posY = 0;
@@ -339,25 +362,40 @@ export function createRoninController(scene, onNotify) {
       if (Math.hypot(vx, vz) < 0.04) { vx = 0; vz = 0; }
     }
 
-    // 2. Вертикальна фізика (стрибок + гравітація + приземлення)
-    if (!grounded || vy !== 0) {
+    // 2. Застосовуємо горизонтальне переміщення з колізіями об'єктів і межами арени
+    let nextX = root.position.x + vx * dt;
+    let nextZ = root.position.z + vz * dt;
+    if (collisionFn) {
+      const resolved = collisionFn(nextX, nextZ, 0.48, arenaBounds);
+      nextX = resolved.x;
+      nextZ = resolved.z;
+    } else {
+      nextX = Math.max(arenaBounds.minX, Math.min(arenaBounds.maxX, nextX));
+      nextZ = Math.max(arenaBounds.minZ, Math.min(arenaBounds.maxZ, nextZ));
+    }
+    root.position.x = nextX;
+    root.position.z = nextZ;
+
+    // 3. Вертикальна фізика (стрибок + гравітація + висота підлоги/моста)
+    const floorY = groundHeightFn ? groundHeightFn(nextX, nextZ) : 0;
+    if (!grounded || vy !== 0 || posY > floorY + 0.02) {
       vy -= 26.5 * dt;
       posY += vy * dt;
-      if (posY <= 0) {
-        posY = 0;
+      if (posY <= floorY) {
+        posY = floorY;
         const impact = Math.min(1, Math.abs(vy) / 13);
         vy = 0;
         grounded = true;
         landImpact = Math.max(landImpact, 0.35 + impact * 0.65);
         cameraShake = Math.max(cameraShake, airSlashing ? 0.36 : impact * 0.16);
-        spawnDust(root.position.x, 0, root.position.z, airSlashing ? 14 : 9, airSlashing ? 2.2 : 1.5, airSlashing);
+        spawnDust(root.position.x, floorY, root.position.z, airSlashing ? 14 : 9, airSlashing ? 2.2 : 1.5, airSlashing);
         airSlashing = false;
       }
+    } else {
+      // Плавне підняття на рампу мосту
+      posY = floorY;
+      grounded = true;
     }
-
-    // Застосовуємо переміщення у межах арени
-    root.position.x = Math.max(-14, Math.min(14, root.position.x + vx * dt));
-    root.position.z = Math.max(-5.5, Math.min(12, root.position.z + vz * dt));
     root.position.y = posY;
 
     // Реальна швидкість по землі синхронізує цикл кроків (нуль ковзання!)
@@ -577,5 +615,5 @@ export function createRoninController(scene, onNotify) {
     };
   }
 
-  return { root, capeMesh: cape.mesh, loadCustomGLB, resetToRonin, triggerJump, triggerSlash, triggerDash, setFxVisible, update };
+  return { root, capeMesh: cape.mesh, loadCustomGLB, resetToRonin, setWorldPhysics, setSpawn, triggerJump, triggerSlash, triggerDash, setFxVisible, update };
 }

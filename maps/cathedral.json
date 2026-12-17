@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "id": "cathedral",
+  "name": "Готичний собор",
+  "atmosphere": {
+    "background": "#06080e",
+    "fogColor": "#06080e",
+    "fogDensity": 0.032,
+    "moonIntensity": 1.85,
+    "rimIntensity": 1.6,
+    "palette": 0
+  },
+  "arena": {
+    "width": 60,
+    "depth": 60,
+    "bounds": {
+      "minX": -14,
+      "maxX": 14,
+      "minZ": -5.5,
+      "maxZ": 12
+    }
+  },
+  "spawn": {
+    "x": 0,
+    "y": 0,
+    "z": 1.5,
+    "rotY": 0
+  },
+  "groundPaint": {
+    "resolution": 512,
+    "baseColor": "#2d3544",
+    "strokes": [
+      {
+        "material": "stone_road",
+        "points": [
+          [0, 11],
+          [0, -5]
+        ],
+        "radius": 2.2,
+        "opacity": 0.75
+      }
+    ]
+  },
+  "objects": [
+    {
+      "id": "obj_cathedral_main",
+      "type": "cathedral",
+      "name": "Готичний собор",
+      "position": [0, 0, -9.5],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "glowWindows": true,
+        "solid": true
+      }
+    },
+    {
+      "id": "obj_fence_left",
+      "type": "fence",
+      "name": "Огорожа (ліва)",
+      "position": [-6.4, 0, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "length": 9.4,
+        "solid": true
+      }
+    },
+    {
+      "id": "obj_fence_right",
+      "type": "fence",
+      "name": "Огорожа (права)",
+      "position": [6.4, 0, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "length": 9.4,
+        "solid": true
+      }
+    },
+    {
+      "id": "obj_lantern_1",
+      "type": "lantern",
+      "name": "Ліхтар воріт (лівий)",
+      "position": [-1.9, 0, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "lightColor": "#ff9d2e",
+        "intensity": 1.6,
+        "solid": true
+      }
+    },
+    {
+      "id": "obj_lantern_2",
+      "type": "lantern",
+      "name": "Ліхтар воріт (правий)",
+      "position": [1.9, 0, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "lightColor": "#ff9d2e",
+        "intensity": 1.6,
+        "solid": true
+      }
+    },
+    {
+      "id": "obj_lantern_3",
+      "type": "lantern",
+      "name": "Ліхтар (дальній лівий)",
+      "position": [-7.5, 0, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "lightColor": "#ff9d2e",
+        "intensity": 1.6,
+        "solid": true
+      }
+    },
+    {
+      "id": "obj_lantern_4",
+      "type": "lantern",
+      "name": "Ліхтар (дальній правий)",
+      "position": [7.5, 0, -3.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "lightColor": "#ff9d2e",
+        "intensity": 1.6,
+        "solid": true
+      }
+    },
+    {
+      "id": "obj_tree_left",
+      "type": "tree",
+      "name": "Старе дерево",
+      "position": [-6.8, 0, -5.2],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "props": {
+        "solid": true
+      }
+    }
+  ]
+}

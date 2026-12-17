@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "visiblePanels": {
+    "palette": true,
+    "inspector": true,
+    "brush": true,
+    "aiChat": true,
+    "shaderLab": false
+  },
+  "paletteItems": [
+    {
+      "id": "preset_cathedral",
+      "type": "cathedral",
+      "label": "Собор",
+      "icon": "⛪",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "glowWindows": true, "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_wall",
+      "type": "wall",
+      "label": "Стіна",
+      "icon": "🧱",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_fence",
+      "type": "fence",
+      "label": "Огорожа",
+      "icon": "⛓️",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "length": 6, "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_lantern",
+      "type": "lantern",
+      "label": "Ліхтар",
+      "icon": "🏮",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "lightColor": "#ff9d2e", "intensity": 1.6, "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_bonfire",
+      "type": "bonfire",
+      "label": "Вогнище",
+      "icon": "🔥",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "lightColor": "#ff6a1a", "intensity": 2.4, "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_tree",
+      "type": "tree",
+      "label": "Дерево",
+      "icon": "🌳",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_rock",
+      "type": "rock",
+      "label": "Камінь",
+      "icon": "🪨",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_pillar",
+      "type": "pillar",
+      "label": "Колона",
+      "icon": "🏛️",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "solid": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_bridge",
+      "type": "bridge",
+      "label": "Міст",
+      "icon": "🌉",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "solid": false, "walkable": true },
+      "enabled": true
+    },
+    {
+      "id": "preset_enemy_spawn",
+      "type": "enemy_spawn",
+      "label": "Спавн ворога",
+      "icon": "👹",
+      "defaultScale": [1, 1, 1],
+      "defaultProps": { "solid": false, "enemyType": "ronin_bandit" },
+      "enabled": true
+    }
+  ]
+}

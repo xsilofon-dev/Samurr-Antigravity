@@ -2,3 +2,5 @@
 *.log
 node_modules/
 __pycache__/
+.env
+roningo-server/target/

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ASCII RONIN — 3D GLSL Проєкт</title>
+  <title>RoninGo — 3D ASCII Конструктор ігор</title>
   <meta name="theme-color" content="#07080b">
 
   <script type="importmap">
@@ -19,14 +19,16 @@
       --amber: #f59e0b;
       --amber-soft: #fde68a;
       --cyan: #5eead4;
+      --danger: #f43f5e;
       --bg: #07080b;
-      --panel: rgba(12, 14, 20, 0.9);
+      --panel: rgba(12, 14, 20, 0.92);
       --border: rgba(245, 158, 11, 0.35);
       --text: #e5e7eb;
       --muted: #9ca3af;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    input, textarea, select { user-select: text; -webkit-user-select: text; }
 
     html, body {
       width: 100%; height: 100%; height: 100dvh; overflow: hidden;
@@ -54,6 +56,11 @@
     .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .toolbar::-webkit-scrollbar { display: none; }
 
+    .ed-topbar-tools { display: none; align-items: center; gap: 5px; }
+    .ed-topbar-tools.show { display: inline-flex; }
+    .ed-mode-switch { display: none; align-items: center; gap: 4px; padding-right: 6px; border-right: 1px solid rgba(255,255,255,0.14); }
+    .ed-mode-switch.online { display: inline-flex; }
+
     .btn {
       background: rgba(24, 27, 38, 0.9); color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 4px;
@@ -67,14 +74,110 @@
       box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
     }
     .btn.primary { border-color: var(--cyan); color: var(--cyan); }
+    .btn.danger { border-color: rgba(244, 63, 94, 0.6); color: #fda4af; }
+    .btn.danger:hover { background: rgba(244, 63, 94, 0.28); border-color: var(--danger); color: #fff; }
 
     .viewport { position: relative; flex: 1; width: 100%; overflow: hidden; background: #040507; touch-action: none; }
     #webgl-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
 
+    /* === RoninGo Studio Docks === */
+    .ed-dock {
+      position: absolute; top: 10px; bottom: 44px; width: 256px;
+      overflow-y: auto; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; z-index: 32; backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+      display: none; flex-direction: column; gap: 10px;
+    }
+    .ed-dock.show { display: flex; }
+    .ed-dock-left { left: 10px; }
+    .ed-dock-right { right: 10px; width: 274px; }
+
+    .ed-preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .ed-preset-btn {
+      background: rgba(24, 28, 40, 0.85); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 5px; padding: 6px 6px; color: var(--text); font-family: inherit;
+      font-size: 11px; cursor: pointer; display: flex; align-items: center; gap: 5px;
+      text-align: left; transition: all 0.12s; overflow: hidden;
+    }
+    .ed-preset-btn span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ed-preset-btn:hover, .ed-preset-btn.active {
+      border-color: var(--amber); background: rgba(245, 158, 11, 0.22); color: #fff;
+    }
+
+    .ed-swatch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 8px; }
+    .ed-swatch {
+      background: rgba(22, 26, 36, 0.9); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 4px; padding: 5px 6px; color: var(--text); font-family: inherit;
+      font-size: 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    .ed-swatch.active, .ed-swatch:hover { border-color: var(--cyan); color: #fff; background: rgba(94, 234, 212, 0.16); }
+    .sw-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.4); }
+
+    .ed-obj-list { max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+    .ed-obj-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 4px 7px; border-radius: 4px; font-size: 11px; cursor: pointer;
+      background: rgba(255,255,255,0.03); border: 1px solid transparent;
+    }
+    .ed-obj-row:hover { background: rgba(255,255,255,0.08); }
+    .ed-obj-row.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.18); color: #fff; }
+    .ed-obj-row small { color: var(--muted); font-size: 9px; }
+
+    .ed-field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; font-size: 11px; }
+    .ed-field input[type="text"], .ed-xyz-row input {
+      width: 100%; background: #10131d; color: #fff; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 4px; padding: 4px 6px; font-family: inherit; font-size: 11px;
+    }
+    .ed-xyz-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 6px; font-size: 10px; color: var(--muted); }
+    .ed-chk { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #d1d5db; cursor: pointer; margin-top: 4px; }
+    .ed-muted { font-size: 10px; color: var(--muted); line-height: 1.4; }
+
+    /* === Built-in AI Assistant Panel === */
+    .ed-ai-panel {
+      position: absolute; left: 276px; bottom: 44px; width: 350px; height: 245px;
+      background: var(--panel); border: 1px solid rgba(94, 234, 212, 0.45);
+      border-radius: 8px; z-index: 34; backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .ed-ai-panel.show { display: flex; }
+    .ed-ai-panel.hidden-by-cfg { display: none !important; }
+    .ed-ai-panel.minimized { height: 34px; }
+    .ai-header {
+      height: 34px; flex-shrink: 0; padding: 0 10px;
+      background: rgba(18, 22, 34, 0.96); border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 700;
+    }
+    .ai-pill { font-size: 9px; color: var(--muted); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ai-pill.ok { color: var(--cyan); }
+    .ai-pill.warn { color: var(--amber-soft); }
+    .ai-log {
+      flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 11px;
+    }
+    .ai-msg { padding: 6px 8px; border-radius: 6px; line-height: 1.4; max-width: 94%; word-break: break-word; }
+    .ai-msg.user { align-self: flex-end; background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245,158,11,0.4); color: #fff; }
+    .ai-msg.assistant { align-self: flex-start; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #e5e7eb; }
+    .ai-undo-btn {
+      margin-top: 5px; background: rgba(94, 234, 212, 0.14); border: 1px solid var(--cyan);
+      color: var(--cyan); border-radius: 4px; padding: 3px 7px; font-size: 10px; font-family: inherit; cursor: pointer;
+    }
+    .ai-chips { display: flex; gap: 4px; padding: 4px 8px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid rgba(255,255,255,0.06); }
+    .ai-chips button {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: #cbd5e1;
+      border-radius: 99px; padding: 2px 8px; font-size: 10px; font-family: inherit; cursor: pointer; white-space: nowrap;
+    }
+    .ai-chips button:hover { border-color: var(--cyan); color: #fff; }
+    .ai-form { display: flex; gap: 5px; padding: 6px 8px; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(10,12,18,0.9); }
+    .ai-form input {
+      flex: 1; background: #121520; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px;
+      color: #fff; padding: 5px 8px; font-family: inherit; font-size: 11px;
+    }
+
+    /* === Shader Lab Panel === */
     .lab-panel {
       position: absolute; top: 12px; right: 12px; width: 280px; max-height: calc(100% - 62px);
       overflow-y: auto; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 8px; padding: 12px; z-index: 30; backdrop-filter: blur(8px);
+      border-radius: 8px; padding: 12px; z-index: 36; backdrop-filter: blur(8px);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
       display: flex; flex-direction: column; gap: 11px;
       transition: transform 0.2s ease, opacity 0.2s ease;
@@ -93,9 +196,10 @@
     input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; height: 5px; }
 
     select {
-      width: 100%; background: #12151f; color: var(--text);
+      background: #12151f; color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 4px;
-      padding: 5px 8px; font-family: inherit; font-size: 11px; cursor: pointer;
+      padding: 4px 7px; font-family: inherit; font-size: 11px; cursor: pointer;
+      height: 28px; max-width: 145px;
     }
 
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -106,8 +210,8 @@
 
     .hint-bar {
       position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-      background: rgba(10, 12, 18, 0.82); border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 20px; padding: 6px 14px; font-size: 11px; color: #d1d5db;
+      background: rgba(10, 12, 18, 0.85); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px; padding: 5px 14px; font-size: 11px; color: #d1d5db;
       z-index: 25; white-space: nowrap; max-width: 94%; overflow: hidden; text-overflow: ellipsis;
       pointer-events: none;
     }
@@ -134,7 +238,7 @@
       position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
       background: rgba(16, 18, 26, 0.94); border: 1px solid var(--amber);
       color: var(--amber-soft); padding: 6px 16px; border-radius: 18px;
-      font-size: 12px; z-index: 45; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+      font-size: 12px; z-index: 48; opacity: 0; pointer-events: none; transition: opacity 0.25s;
     }
     .toast.show { opacity: 1; }
 
@@ -180,26 +284,16 @@
       text-transform: uppercase; letter-spacing: 0.8px;
     }
 
-    /* === Мультитач-контроли для планшета і телефону === */
-    .touch-hud {
-      position: absolute; inset: 0; z-index: 28; pointer-events: none;
-      display: none;
-    }
+    /* === Мультитач-контроли === */
+    .touch-hud { position: absolute; inset: 0; z-index: 28; pointer-events: none; display: none; }
     .touch-hud.show { display: block; }
-
     .joy-zone {
-      position: absolute; left: 26px; bottom: 26px;
-      width: 136px; height: 136px; border-radius: 50%;
+      position: absolute; left: 26px; bottom: 26px; width: 136px; height: 136px; border-radius: 50%;
       background: radial-gradient(circle, rgba(245, 158, 11, 0.08), rgba(12, 15, 22, 0.58));
-      border: 2px solid rgba(245, 158, 11, 0.42);
-      pointer-events: auto; touch-action: none;
-      box-shadow: 0 0 24px rgba(0, 0, 0, 0.55);
-      transition: border-color 0.15s, box-shadow 0.15s;
+      border: 2px solid rgba(245, 158, 11, 0.42); pointer-events: auto; touch-action: none;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.55); transition: border-color 0.15s, box-shadow 0.15s;
     }
-    .joy-zone.sprinting {
-      border-color: #fde68a;
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.5);
-    }
+    .joy-zone.sprinting { border-color: #fde68a; box-shadow: 0 0 24px rgba(245, 158, 11, 0.5); }
     .joy-label {
       position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
       font-size: 10px; color: rgba(253, 230, 138, 0.78); white-space: nowrap; pointer-events: none;
@@ -208,15 +302,10 @@
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       width: 56px; height: 56px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b 65%, #9a3412);
-      border: 2px solid rgba(255, 255, 255, 0.65);
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.65); box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
       pointer-events: none;
     }
-
-    .touch-actions {
-      position: absolute; right: 24px; bottom: 24px;
-      width: 196px; height: 186px; pointer-events: none;
-    }
+    .touch-actions { position: absolute; right: 24px; bottom: 24px; width: 196px; height: 186px; pointer-events: none; }
     .tbtn {
       position: absolute; border-radius: 50%; pointer-events: auto; touch-action: none;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -225,35 +314,21 @@
       backdrop-filter: blur(6px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
       transition: transform 0.08s, background 0.08s, box-shadow 0.08s;
     }
-    .tbtn.pressed {
-      transform: scale(0.91);
-      background: rgba(245, 158, 11, 0.42);
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.7);
-      color: #fff;
-    }
-    .tbtn-slash {
-      right: 4px; bottom: 8px; width: 88px; height: 88px;
-      border-color: #f59e0b; background: rgba(245, 158, 11, 0.22);
-    }
+    .tbtn.pressed { transform: scale(0.91); background: rgba(245, 158, 11, 0.42); box-shadow: 0 0 24px rgba(245, 158, 11, 0.7); color: #fff; }
+    .tbtn-slash { right: 4px; bottom: 8px; width: 88px; height: 88px; border-color: #f59e0b; background: rgba(245, 158, 11, 0.22); }
     .tbtn-slash .t-ico { font-size: 28px; line-height: 1; }
     .tbtn-slash .t-lbl { font-size: 10px; letter-spacing: 0.6px; }
-
-    .tbtn-jump {
-      right: 16px; top: 4px; width: 68px; height: 68px;
-      border-color: rgba(94, 234, 212, 0.65); color: var(--cyan);
-    }
-    .tbtn-roll {
-      left: 10px; bottom: 24px; width: 72px; height: 72px;
-    }
+    .tbtn-jump { right: 16px; top: 4px; width: 68px; height: 68px; border-color: rgba(94, 234, 212, 0.65); color: var(--cyan); }
+    .tbtn-roll { left: 10px; bottom: 24px; width: 72px; height: 72px; }
     .t-ico { font-size: 22px; line-height: 1; }
     .t-lbl { font-size: 9px; letter-spacing: 0.4px; }
 
-    @media (max-width: 860px) {
+    @media (max-width: 960px) {
       .tag { display: none; }
-      .title span { display: none; }
+      .ed-ai-panel { left: 10px; width: 300px; }
     }
-
     @media (max-width: 680px) {
+      .title span { display: none; }
       .lab-panel { width: 245px; }
       .dm-grid { grid-template-columns: 1fr; }
       .joy-zone { left: 18px; bottom: 34px; width: 122px; height: 122px; }
@@ -265,18 +340,35 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="title">⚔️ <span>ASCII RONIN</span></div>
-        <span class="tag">3D GLSL ENGINE</span>
+        <div class="title">⚔️ <span>RONINGO</span></div>
+        <span class="tag" id="engine-tag">ASCII STUDIO</span>
       </div>
 
       <div class="toolbar">
+        <div class="ed-mode-switch" id="ed-mode-switch">
+          <button class="btn" id="btn-mode-editor">🛠️ Редактор</button>
+          <button class="btn active" id="btn-mode-play">▶️ Грати</button>
+        </div>
+
+        <div class="ed-topbar-tools" id="ed-topbar-tools">
+          <button class="btn active" id="tool-select" title="Вибір і рух (V)">🖱️ Вибір</button>
+          <button class="btn" id="tool-place" title="Поставити об’єкт (B)">➕ Об’єкт</button>
+          <button class="btn" id="tool-brush" title="Пензель карти (P)">🖌️ Пензель</button>
+          <button class="btn" id="tool-eraser" title="Гумка (X)">🧹</button>
+          <button class="btn" id="btn-ed-undo" title="Скасувати (Ctrl+Z)">↩</button>
+          <button class="btn" id="btn-ed-redo" title="Повторити (Ctrl+Y)">↪</button>
+          <select id="ed-map-select" title="Вибрати карту"></select>
+          <button class="btn" id="btn-ed-new-map" title="Нова карта">＋</button>
+          <button class="btn" id="btn-ed-save" title="Зберегти карту (Ctrl+S)">💾 Зберегти</button>
+        </div>
+
         <button class="btn active" id="mode-ascii">ASCII</button>
         <button class="btn" id="mode-split">3D | ASCII</button>
         <button class="btn" id="mode-raw">Чисте 3D</button>
-        <button class="btn primary" id="btn-load-glb">📦 .GLB модель</button>
+        <button class="btn primary" id="btn-load-glb">📦 .GLB</button>
         <input type="file" id="glb-input" accept=".glb,.gltf" hidden>
         <button class="btn" id="btn-input-mode" title="Перемкнути ПК / Планшет">🖥️ ПК</button>
-        <button class="btn" id="btn-toggle-lab">⚙️ Налаштування</button>
+        <button class="btn" id="btn-toggle-lab">⚙️ Шейдер</button>
       </div>
     </header>
 
@@ -284,20 +376,98 @@
       <canvas id="webgl-canvas"></canvas>
 
       <div class="split-badges" id="split-badges">
-        <span class="s-badge">← Оригінал 3D (до шейдера)</span>
-        <span class="s-badge">GLSL ASCII-шейдер (після) →</span>
+        <span class="s-badge">← Оригінал 3D</span>
+        <span class="s-badge">GLSL ASCII →</span>
       </div>
 
       <div class="toast" id="toast">Готово!</div>
 
       <div class="drop-overlay" id="drop-overlay">
         <div style="font-size:44px;">📦</div>
-        <div>Відпустіть .GLB / .GLTF файл, щоб побачити вашу 3D-модель в ASCII!</div>
+        <div id="drop-overlay-text">Відпустіть .GLB файл!</div>
       </div>
 
-      <aside class="lab-panel" id="lab-panel">
+      <!-- Ліва панель редактора RoninGo: Палітра об'єктів + Асети + Атмосфера -->
+      <aside class="ed-dock ed-dock-left" id="ed-left-dock">
+        <div class="panel-section" id="sec-ed-palette">
+          <div class="sec-h">📦 Об’єкти на карту</div>
+          <div class="ed-preset-grid" id="ed-palette-grid"></div>
+          <label class="ed-chk" style="margin-top:7px;">
+            <input type="checkbox" id="chk-ed-snap" checked> Прив’язка до сітки (0.5 м)
+          </label>
+        </div>
+
         <div class="panel-section">
-          <div class="sec-h">🎬 Ракурс</div>
+          <div class="sec-h">🗂️ Власні .GLB пропси</div>
+          <div class="ed-preset-grid" id="ed-custom-assets"></div>
+          <button class="btn btn-full primary" id="btn-ed-upload-glb" style="margin-top:6px;">⬆️ Завантажити .GLB на карту</button>
+          <input type="file" id="ed-glb-prop-input" accept=".glb" hidden>
+        </div>
+
+        <div class="panel-section">
+          <div class="sec-h">🌙 Атмосфера карти</div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Туман</span><b id="val-ed-fog">0.032</b></div>
+            <input type="range" id="sl-ed-fog" min="0" max="0.09" step="0.002" value="0.032">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Місячне світло</span><b id="val-ed-moon">1.85</b></div>
+            <input type="range" id="sl-ed-moon" min="0.2" max="3.5" step="0.05" value="1.85">
+          </div>
+        </div>
+      </aside>
+
+      <!-- Права панель редактора RoninGo: Інспектор + Список об'єктів + Пензель -->
+      <aside class="ed-dock ed-dock-right" id="ed-right-dock">
+        <div class="panel-section" id="sec-ed-inspector">
+          <div class="sec-h">⚙️ Інспектор об’єкта</div>
+          <div id="ed-inspector-body" class="ed-muted">Клікни на об’єкт на карті, щоб редагувати.</div>
+        </div>
+
+        <div class="panel-section" id="sec-ed-brush">
+          <div class="sec-h">🎨 Пензель карти (Земля)</div>
+          <div class="ed-swatch-grid" id="ed-brush-swatches"></div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Радіус пензля</span><b id="val-ed-brush-rad">2.2 м</b></div>
+            <input type="range" id="sl-ed-brush-rad" min="0.5" max="8" step="0.1" value="2.2">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Щільність</span><b id="val-ed-brush-op">85%</b></div>
+            <input type="range" id="sl-ed-brush-op" min="0.15" max="1" step="0.05" value="0.85">
+          </div>
+          <button class="btn btn-full danger" id="btn-ed-clear-paint" type="button" style="margin-top:4px;">🧹 Очистити малювання</button>
+        </div>
+
+        <div class="panel-section">
+          <div class="sec-h">📋 Об’єкти на карті</div>
+          <div class="ed-obj-list" id="ed-object-list"></div>
+        </div>
+      </aside>
+
+      <!-- Вбудований AI-Помічник RoninGo -->
+      <section class="ed-ai-panel" id="ed-ai-panel">
+        <div class="ai-header">
+          <span>🤖 AI-Помічник RoninGo</span>
+          <span class="ai-pill" id="ai-status-pill">перевірка...</span>
+          <button class="btn" id="btn-ai-collapse" type="button" style="padding:1px 6px;">▼</button>
+        </div>
+        <div class="ai-log" id="ai-chat-log"></div>
+        <div class="ai-chips" id="ai-quick-chips">
+          <button type="button" data-prompt="Додай міст перед собором і 2 вогнища по боках">🌉 Міст + вогнища</button>
+          <button type="button" data-prompt="Намалюй кам'яну дорогу від центру до входу і постав 4 ліхтарі">🏮 Дорога + ліхтарі</button>
+          <button type="button" data-prompt="Зроби туман густішим і містичну атмосферу">🌫️ Туман</button>
+          <button type="button" data-prompt="Додай у палітру новий пресет Велике вогнище">🛠️ Новий інструмент</button>
+        </div>
+        <form class="ai-form" id="ai-chat-form">
+          <input id="ai-chat-input" type="text" placeholder="Що додати / змінити на карті чи в панелі?" autocomplete="off">
+          <button class="btn primary" id="ai-chat-send" type="submit">➤</button>
+        </form>
+      </section>
+
+      <!-- Панель налаштувань ASCII-шейдера -->
+      <aside class="lab-panel collapsed" id="lab-panel">
+        <div class="panel-section">
+          <div class="sec-h">🎬 Ракурс (у грі)</div>
           <div class="btn-row">
             <button class="btn active" id="cam-close" style="justify-content:center;">🗡️ Самурай</button>
             <button class="btn" id="cam-iso" style="justify-content:center;">⛪ Собор</button>
@@ -306,35 +476,29 @@
 
         <div class="panel-section">
           <div class="sec-h">🔤 Параметри ASCII-шейдера</div>
-
           <div class="ctrl-row">
-            <div class="ctrl-label"><span>Сітка героя (деталізація)</span><b id="val-hero-cell">4 px</b></div>
+            <div class="ctrl-label"><span>Сітка героя</span><b id="val-hero-cell">4 px</b></div>
             <input type="range" id="sl-hero-cell" min="3" max="12" step="1" value="4">
           </div>
-
           <div class="ctrl-row">
-            <div class="ctrl-label"><span>Сітка світу (фон/земля)</span><b id="val-cell">6 px</b></div>
+            <div class="ctrl-label"><span>Сітка світу</span><b id="val-cell">6 px</b></div>
             <input type="range" id="sl-cell" min="4" max="18" step="1" value="6">
           </div>
-
           <div class="ctrl-row">
             <div class="ctrl-label"><span>Контраст світла</span><b id="val-contrast">2.20</b></div>
             <input type="range" id="sl-contrast" min="0.7" max="2.6" step="0.05" value="2.2">
           </div>
-
           <div class="ctrl-row">
-            <div class="ctrl-label"><span>Контури Sobel (/ \ | -)</span><b id="val-edge">85%</b></div>
+            <div class="ctrl-label"><span>Контури Sobel</span><b id="val-edge">85%</b></div>
             <input type="range" id="sl-edge" min="0" max="1" step="0.05" value="0.85">
           </div>
-
           <div class="ctrl-row">
-            <div class="ctrl-label"><span>Rim Light (силует моделі)</span><b id="val-rim">1.60</b></div>
+            <div class="ctrl-label"><span>Rim Light</span><b id="val-rim">1.60</b></div>
             <input type="range" id="sl-rim" min="0" max="2.5" step="0.1" value="1.6">
           </div>
-
           <div class="ctrl-row">
             <div class="ctrl-label"><span>Кольорова схема</span></div>
-            <select id="sel-palette">
+            <select id="sel-palette" style="width:100%;">
               <option value="0">Готика (Сталь + Янтар)</option>
               <option value="1">Насичений колір 3D-сцени</option>
               <option value="2">Зелена Матриця</option>
@@ -344,12 +508,9 @@
         </div>
 
         <div class="panel-section">
-          <div class="sec-h">📦 Тест власної 3D-моделі</div>
-          <button class="btn btn-full primary" id="btn-pick-glb2">📂 Завантажити .GLB / .GLTF</button>
+          <div class="sec-h">📦 Замінити 3D-модель героя</div>
+          <button class="btn btn-full primary" id="btn-pick-glb2">📂 Завантажити .GLB героя</button>
           <button class="btn btn-full" id="btn-reset-ronin" style="margin-top:6px; display:none;">↩ Повернути Самурая</button>
-          <p style="font-size:10px; color:var(--muted); margin-top:6px; line-height:1.45;">
-            Перетягніть будь-який <code>.glb</code> файл на екран — рушій автоматично піджене масштаб і додасть контурне світло (Rim Light).
-          </p>
         </div>
 
         <div class="panel-section">
@@ -358,8 +519,8 @@
         </div>
       </aside>
 
-      <div class="hint-bar">
-        <b>WASD + Shift</b> — біг/спринт • <b>Пробіл</b> — стрибок • <b>ЛКМ / F</b> — 3-ударне комбо (+ удар у повітрі) • <b>ПКМ / E</b> — перекат • <b>Миша</b> — камера
+      <div class="hint-bar" id="hint-bar">
+        <b>WASD + Shift</b> — біг/спринт • <b>Пробіл</b> — стрибок • <b>ЛКМ / F</b> — комбо • <b>ПКМ / E</b> — перекат • <b>Миша</b> — камера
       </div>
 
       <!-- Сенсорний HUD для планшета та смартфона -->
@@ -383,10 +544,10 @@
     </main>
   </div>
 
-  <!-- Стартове вікно вибору керування: ПК чи Планшет -->
-  <div class="device-modal" id="device-modal">
+  <!-- Стартове вікно вибору пристрою (показується у статичному режимі або на тач-пристрої) -->
+  <div class="device-modal hidden" id="device-modal">
     <div class="device-card-wrap">
-      <div class="dm-badge">BETA v0.1 • SAMURR ENGINE</div>
+      <div class="dm-badge">RONINGO v0.1 • ASCII ENGINE</div>
       <div class="dm-title">⚔️ ASCII RONIN</div>
       <div class="dm-sub">Оберіть тип керування для вашого пристрою:</div>
       <div class="dm-grid">
@@ -406,6 +567,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=11"></script>
+  <script type="module" src="./src/main.js?v=12"></script>
 </body>
 </html>
